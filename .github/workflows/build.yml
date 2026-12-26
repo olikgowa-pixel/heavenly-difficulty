@@ -7,8 +7,11 @@ on:
 
 jobs:
   build:
-    name: Android64
+    name: Build ${{ matrix.target }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [Android64, Windows]
     steps:
       - uses: actions/checkout@v4
       - name: Move resources if needed
@@ -17,9 +20,9 @@ jobs:
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
-          target: Android64
+          target: ${{ matrix.target }}
           path: default
       - uses: actions/upload-artifact@v4
         with:
-          name: heavenly-difficulty-android64
+          name: heavenly-difficulty-${{ matrix.target }}
           path: ${{ steps.build.outputs.build-output }}
