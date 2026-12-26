@@ -11,15 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Move files to root
+        run: mv default/* .
       - name: Build the mod
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
           target: Android64
-          directory: default
       - uses: actions/upload-artifact@v4
         with:
           name: heavenly-difficulty-android64
           path: ${{ steps.build.outputs.build-output }}
-
 
