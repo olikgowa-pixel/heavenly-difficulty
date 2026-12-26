@@ -9,6 +9,8 @@ jobs:
   build:
     name: Build Android64
     runs-on: ubuntu-latest
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 1
     steps:
       - uses: actions/checkout@v4
       - name: Move files to root
