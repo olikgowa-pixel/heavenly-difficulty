@@ -1,25 +1,57 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/GJDifficultySprite.hpp>
 #include <Geode/modify/LevelCell.hpp>
 #include <Geode/modify/LevelInfoLayer.hpp>
+#include <string>
 
 using namespace geode::prelude;
 
-bool isHeavenlyLevel(GJGameLevel* level) {
-    if (!level) return false;
-    // Poziom oceniony na 1 gwiazdke, ktory NIE jest Auto
-    return level->m_stars.value() == 1 && !level->m_autoLevel;
+std::string getLevelKey(GJGameLevel* level) {
+    if (!level) return "";
+    if (level->m_levelID.value() > 0) {
+        return "online_" + std::to_string(level->m_levelID.value());
+    }
+    return "local_" + std::string(level->m_levelName);
 }
 
-void applyHeavenlySprite(GJDifficultySprite* sprite) {
-    if (!sprite) return;
-    auto spriteName = Mod::get()->expandSpriteName("heavenly.png");
-    auto tex = CCTextureCache::get()->addImage(spriteName.c_str(), false);
-    if (tex) {
-        sprite->setTexture(tex);
-        auto size = tex->getContentSize();
-        sprite->setTextureRect(CCRect(0, 0, size.width, size.height));
-        sprite->setScale(0.32f);
+bool isHeavenlyLevel(GJGameLevel* level) {
+    auto key = getLevelKey(level);
+    if (key.empty()) return false;
+    return Mod::get()->getSavedValue<bool>(key, false);
+}
+
+void setHeavenlyLevel(GJGameLevel* level, bool state) {
+    auto key = getLevelKey(level);
+    if (key.empty()) return;
+    Mod::get()->setSavedValue<bool>(key, state);
+}
+
+void applyHeavenlyVisuals(CCNode* container, GJGameLevel* level) {
+    if (!container || !level) return;
+
+    auto diffSprite = typeinfo_cast<GJDifficultySprite*>(container->getChildByID("difficulty-sprite"));
+    if (diffSprite) {
+        if (isHeavenlyLevel(level)) {
+            auto spriteName = Mod::get()->expandSpriteName("heavenly.png");
+            auto tex = CCTextureCache::get()->addImage(spriteName.c_str(), false);
+            if (tex) {
+                diffSprite->setTexture(tex);
+                auto size = tex->getContentSize();
+                diffSprite->setTextureRect(CCRect(0, 0, size.width, size.height));
+                diffSprite->setScale(0.32f);
+            }
+        } else {
+            diffSprite->updateDifficultyFrame(static_cast<int>(level->getAverageDifficulty()), GJDifficultyName::Short);
+            diffSprite->setScale(1.0f);
+        }
+    }
+
+    auto starsLabel = typeinfo_cast<CCLabelBMFont*>(container->getChildByID("stars-label"));
+    if (starsLabel) {
+        if (isHeavenlyLevel(level)) {
+            starsLabel->setString("1.5");
+        } else if (level->m_stars.value() > 0) {
+            starsLabel->setString(std::to_string(level->m_stars.value()).c_str());
+        }
     }
 }
 
@@ -29,12 +61,7 @@ class $modify(HeavenlyLevelCell, LevelCell) {
         if (!isHeavenlyLevel(level)) return;
 
         if (auto diffContainer = this->m_mainLayer->getChildByID("difficulty-container")) {
-            if (auto diffSprite = typeinfo_cast<GJDifficultySprite*>(diffContainer->getChildByID("difficulty-sprite"))) {
-                applyHeavenlySprite(diffSprite);
-            }
-            if (auto starsLabel = typeinfo_cast<CCLabelBMFont*>(diffContainer->getChildByID("stars-label"))) {
-                starsLabel->setString("1.5");
-            }
+            applyHeavenlyVisuals(diffContainer, level);
         }
     }
 };
@@ -42,14 +69,39 @@ class $modify(HeavenlyLevelCell, LevelCell) {
 class $modify(HeavenlyLevelInfoLayer, LevelInfoLayer) {
     bool init(GJGameLevel* level, bool p1) {
         if (!LevelInfoLayer::init(level, p1)) return false;
-        if (!isHeavenlyLevel(level)) return true;
 
-        if (auto diffSprite = typeinfo_cast<GJDifficultySprite*>(this->getChildByID("difficulty-sprite"))) {
-            applyHeavenlySprite(diffSprite);
+        if (isHeavenlyLevel(level)) {
+            applyHeavenlyVisuals(this, level);
         }
-        if (auto starsLabel = typeinfo_cast<CCLabelBMFont*>(this->getChildByID("stars-label"))) {
-            starsLabel->setString("1.5");
+
+        if (auto leftMenu = this->getChildByID("left-side-menu")) {
+            auto btnSprite = CircleButtonSprite::createWithSpriteFrameName(
+                "star_small01_001.png",
+                1.0f,
+                CircleBaseColor::Cyan,
+                CircleBaseSize::Medium
+            );
+            auto toggleBtn = CCMenuItemSpriteExtra::create(
+                btnSprite,
+                this,
+                menu_selector(HeavenlyLevelInfoLayer::onToggleHeavenly)
+            );
+            toggleBtn->setID("toggle-heavenly-btn"_spr);
+            leftMenu->addChild(toggleBtn);
+            leftMenu->updateLayout();
         }
+
         return true;
+    }
+
+    void onToggleHeavenly(CCObject*) {
+        bool nextState = !isHeavenlyLevel(this->m_level);
+        setHeavenlyLevel(this->m_level, nextState);
+        applyHeavenlyVisuals(this, this->m_level);
+
+        Notification::create(
+            nextState ? "Ustawiono trudnosc: Heavenly 1.5*!" : "Przywrocono domyslna trudnosc",
+            NotificationIcon::Success
+        )->show();
     }
 };
