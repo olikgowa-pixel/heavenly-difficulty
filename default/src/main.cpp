@@ -37,7 +37,7 @@ void applyHeavenlyVisuals(CCNode* container, GJGameLevel* level) {
                 diffSprite->setTexture(tex);
                 auto size = tex->getContentSize();
                 diffSprite->setTextureRect(CCRect(0, 0, size.width, size.height));
-                diffSprite->setScale(0.32f);
+                diffSprite->setScale(0.21f);
             }
         } else {
             diffSprite->updateDifficultyFrame(static_cast<int>(level->getAverageDifficulty()), GJDifficultyName::Short);
@@ -49,6 +49,7 @@ void applyHeavenlyVisuals(CCNode* container, GJGameLevel* level) {
     if (starsLabel) {
         if (isHeavenlyLevel(level)) {
             starsLabel->setString("1.5");
+            starsLabel->setZOrder(10);
         } else if (level->m_stars.value() > 0) {
             starsLabel->setString(std::to_string(level->m_stars.value()).c_str());
         }
