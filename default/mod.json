@@ -6,14 +6,12 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "haucznik.heavenly-difficulty",
-	"name": "Heavenly Difficulty",
+	"id": "haucznik.ultimate-fake-rate",
+	"name": "Ultimate Fake Rate",
 	"version": "v1.0.0",
 	"developer": "Haucznik",
-	"description": "Adds the custom 1.5* Heavenly difficulty face to the game.",
-	"resources": {
-		"sprites": [
-			"resources/heavenly.png"
-		]
+	"description": "Custom Fake Rate mod.",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
 	}
 }
