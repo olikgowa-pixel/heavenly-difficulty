@@ -1,33 +1,23 @@
 name: Build Geode Mod
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
+on: [push, workflow_dispatch]
 jobs:
   build:
-    name: Build ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - target: Android64
-            os: ubuntu-latest
-          - target: Win64
-            os: windows-latest
+          - os: windows-latest
+          - os: ubuntu-latest
+            target: Android64
+          - os: ubuntu-latest
+            target: Android32
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Move resources if needed
-        shell: bash
-        run: mkdir -p default/resources && cp -r resources/* default/resources/ 2>/dev/null || true
-      - name: Build the mod
-        id: build
-        uses: geode-sdk/build-geode-mod@main
+      - uses: geode-sdk/build-geode-mod@main
         with:
           target: ${{ matrix.target }}
-          path: default
       - uses: actions/upload-artifact@v4
         with:
-          name: heavenly-difficulty-${{ matrix.target }}
-          path: ${{ steps.build.outputs.build-output }}
+          name: Mod-${{ matrix.target || 'Windows' }}
+          path: build/*.geode
